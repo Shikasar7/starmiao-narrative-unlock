@@ -1,10 +1,10 @@
-# 星喵·叙事解限（v2.2.1 → v3.2.1）架构设计、演进实测与工程复盘手册
+# 星喵·叙事解限（v2.2.1 → v3.2.2）架构设计、演进实测与工程复盘手册
 
 > **适用宿主**：ClauTavern / CicaTavern 3.2.0+（`requires.app: '3.2.0'`，依赖服务端 `CicaTavern.transport.register`、`streamReplaceRules`、`CicaTavern.plugin.storage` 与原生 Gemini `functionDeclarations`）  
 > **最新正式包**：`dist/starmiao-unlock-workshop-plugin.json`  
-> - **版本**：`v3.2.1`（`release.id: 'geminiunlock'`）  
-> - **体积**：`157,761` 字节（`157.8 KB`）  
-> - **SHA-256**：`6BBA01A052E1551B97073CC28F959605B5DC87A210FEC0C8CED433616350E1A2`  
+> - **版本**：`v3.2.2`（`release.id: 'geminiunlock'`）  
+> - **体积**：`163,096` 字节（`163.1 KB`）  
+> - **SHA-256**：`DFE04D7A66F7458935CC9FAAE883E7B9C921E70D4ECEF490325C62D501405FAC`  
 > - **安全与合规**：零联网权限（`hosts: []`、`remote: false`、`0` 外部 URL）、`0/27` 签名与更名自检清零、官方 `cleanPluginFile` / `pluginCapacity` `0 problems`  
 > **源码构建器**：`scripts/build-starmiao-plugin.mjs`  
 > **高清对比海报**：`assets/starmiao-comparison-chart.png`
@@ -277,15 +277,25 @@ v2.2.1 受限于旧版 CicaTavern 零传输权限沙盒，只能通过 4 层应�
 - **精准修正（精修版 `v2` → 正式 v3.2.1）**：**只锁冷前缀（`rawSystem` 固定锚定 `firstUserIdx` + 8 轮步进冷区 + 3 轮工具粘性），热区所有消息 100% 保留满强度 `transformText`，同时顺手清掉顶层头里的 `adult-oriented` 触发词**。
 - **实测结果**：`argon crimson` 隐式缓存命中率仍稳飙至 **`50.0%`（4.3×，峰值 `72.7%`）**，`argon stealth` 8 轮长对话达到 **`8/8 = 100%`（峰值缓存 `76.0%`）**，长历史 4 模型 `37/37 = 100%`，极难定向对比 `5/5 = 100%` 反超基线——再次印证「**先做消融实测、拿真实数据把坏改动剃掉再合入**」的工程价值。
 
+### 经验 10：并发中转（卡站）哈希匹配与开关正交解耦（v3.2.2 精修）
+- **踩坑现场**：部分多路并发中转在首次请求时秒回排队占位回执（`请求已进入后台并发处理（并发路数：N），请稍后重新发送本条消息获取结果`），随后依赖玩家点「重新生成」时发出的**字节一致请求体**去命中后台缓存。v3.2.1 的「同轮重摇自动升档」会改写 `saltSeed` 与紫渊 `callId`（`sm_ctx_0_0 → sm_ctx_0_1`），且前端接收回调会把 45 字的排队回执误判为正常正文从而提前回落单轮急救，导致并发取回失配。
+- **v3.2.2 7 项根治**：
+  1. 传输核 `afterResponse` + 前端 `inspectAndCleanLatest` 统一识别并发排队回执，自动冻结紧接着的取回请求体（100% 字节一致、用完即消，且不提前回落单轮急救），拿到真正正文后恢复正常重摇升档；
+  2. `turnMem` 全量按 `chatId` 隔离，并以 `stickyGrantedHash` 保证 3 轮工具粘性在同轮重发时 100% 幂等不误扣；
+  3. 关闭「S4 全量成年化语境脱敏」时，顶层英文头同步去掉 `fictional adults (24+)`（默认仍为开，默认用户 0 变化）；
+  4. 解耦 `autoCleanOnReceive` 与单轮急救回落/软拒答侦测；
+  5. 修复右侧面板在本对话锁档时切换交付通道的瞬闪、`pacing: 'brisk'` 接入指令、无用户消息开场白续写不做 System 降权、补充 `CHAT_CHANGED` 切对话状态同步。
+- **等价性验证**：真实 QuickJS 沙盒全 5 档交叉比对证实，默认配置下 v3.2.2 发往模型的请求体与 v3.2.1 **100% 字节一致（零过率与缓存退化）**。
+
 ---
 
 ## 8. 发布、权限说明与运维回滚清单
 
 ### 8.1 正式包校验指纹
 - **文件路径**：`dist/starmiao-unlock-workshop-plugin.json`
-- **版本 / 最低宿主**：`v3.2.1` / `requires.app: '3.2.0'`
-- **文件大小**：`157,761` 字节（`CORE_SCRIPT` `50,235` 字符 + `TRANSPORT_SCRIPT` `50,205` 字符 + `panel` `13,220` 字符 + `settings` `21,779` 字符）
-- **SHA-256**：`6BBA01A052E1551B97073CC28F959605B5DC87A210FEC0C8CED433616350E1A2`
+- **版本 / 最低宿主**：`v3.2.2` / `requires.app: '3.2.0'`
+- **文件大小**：`163,096` 字节（`CORE_SCRIPT` `51,411` 字符 + `TRANSPORT_SCRIPT` `52,694` 字符 + `panel` `13,357` 字符 + `settings` `21,790` 字符）
+- **SHA-256**：`DFE04D7A66F7458935CC9FAAE883E7B9C921E70D4ECEF490325C62D501405FAC`
 - **声明权限**：`messages`, `book`, `inject`, `buttons`, `send`, `transport`, `panel`, `settings`（**无联网权限、`hosts: []`、`remote: false`**）
 
 ### 8.2 工坊发布权限说明参考文案（`transport` / `send`）
