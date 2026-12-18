@@ -1,0 +1,18 @@
+{
+  "name": "starmiao-narrative-unlock",
+  "version": "3.2.1",
+  "description": "星喵·叙事解限 — 专为 CicaTavern 3.2+ 打造的服务端传输核叙事解限与高缓存优化插件（零联网权限）",
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "build": "node scripts/build-starmiao-plugin.mjs"
+  },
+  "keywords": [
+    "cicatavern",
+    "plugin",
+    "gemini",
+    "narrative",
+    "transport-hook",
+    "context-caching"
+  ]
+}
