@@ -6,7 +6,7 @@
 
 > 专为 **CicaTavern 3.2.0+** 打造的开源服务端传输核插件 —— **智能混动交付 · 高隐式缓存复用 · 原生流式还原 · 全端一致 · 零联网权限**
 
-[![Version](https://img.shields.io/badge/version-v3.2.2-7c5cff.svg)](#版本与下载)
+[![Version](https://img.shields.io/badge/version-v3.2.3-7c5cff.svg)](#版本与下载)
 [![Requires](https://img.shields.io/badge/CicaTavern-%E2%89%A5%203.2.0-22c55e.svg)](#安装与使用)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](LICENSE)
 [![Network](https://img.shields.io/badge/Network%20Permission-0%20%28Offline%20Only%29-0ea5e9.svg)](#权限说明与隐私保障)
@@ -25,7 +25,7 @@
   - 同轮多次点击「重新生成」自动换盐并逐级升档（`stream → tool → dual_tool`）；
   - 断流 / 半截自动无缝续写，超时自动精简历史重发。
 - **跨模型自适应与文风防复读**：自动识别 `gemini_strict` / `gemini_fast` / `claude` / `deepseek_cn`；内置历史拒答污染链折叠、旧楼 `<thinking>` 冗余裁剪、Kintsugi 跨楼层起笔反复读与旧预设对抗毒饵清洗。
-- **现代全端交互**：支持每对话独立锁档（`CicaTavern.plugin.storage`）、手机端底部抽屉面板、宿主浅/深色主题自动适配、设置页极简/进阶分层与零费用本地发送前诊断器。
+- **现代全端交互（v3.2.3 原生无闪屏融入）**：支持每对话独立锁档（`CicaTavern.plugin.storage`）、普通文档流原生融入宿主脚本弹窗（杜绝 130ms 自动全屏闪跳与退出双层套娃）、宿主浅/深色主题自动适配、设置页极简/进阶分层与零费用本地发送前诊断器。
 
 ---
 
@@ -41,6 +41,7 @@
   - 8 轮长设定连续对话：`argon stealth` 过率 **`8 / 8 = 100.0%`**（峰值缓存 **`76.0%`**）；`argon crimson` 隐式缓存平均命中率 **`50.0%`**（较 v3.2.0 基线 `11.5%` 提升 **4.3 倍**）；`neon crimson`（Vertex AI）隐式缓存由 `0.0%` 升至 **`28.1%`**（单轮峰值 **`74.9%`**）。
 
 - **v3.2.2 并发中转兼容与 7 项边界精修**：通过全量 QuickJS 沙盒回归测试，确认默认配置下 5 档发往模型的请求体与 v3.2.1 **100% 字节一致（零过率与缓存退化）**，并原生解决并发中转取回失配、关闭「S4 成年脱敏」顶层 `24+` 联动、关闭「自动二次净化」解耦急救回落、粘性边界幂等、`紧凑快推` 节奏接入、开场白无用户消息降权防护与 SPA 切对话同步。
+- **v3.2.3 快捷面板无闪屏原生融入**：移除快捷面板内多余的 `position: fixed` 全屏遮罩，杜绝宿主 `compat.js` 自动全屏检测造成的 130ms 闪跳与关闭后残留双层窗口；同步修复宿主「收起」后再点「✦ 星喵面板」偶发闪现消失的问题。传输核与 v3.2.1/v3.2.2 保持 **100% 字节一致**。
 
 更多架构图、实测明细与工程避坑复盘请查阅：[docs/architecture-guide-v3.md](docs/architecture-guide-v3.md)。
 

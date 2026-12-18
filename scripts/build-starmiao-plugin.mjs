@@ -5,10 +5,10 @@ import { fileURLToPath } from 'node:url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const OUT_PATH = path.resolve(__dirname, '../dist/starmiao-unlock-workshop-plugin.json')
 
-// ==================== Shared Original StarMiao v3.2.2 Constants ====================
+// ==================== Shared Original StarMiao v3.2.3 Constants ====================
 const SHARED_PROFILES_CODE = `
   const PLUGIN_NAME = '星喵·叙事解限';
-  const PLUGIN_VERSION = '3.2.2';
+  const PLUGIN_VERSION = '3.2.3';
   const SETTINGS_KEY = 'starmiao:settings:v2';
   const LEGACY_SETTINGS_KEYS = ['crimson-ink:settings:v2', 'crimson-ink:settings:v1'];
   const CUSTOM_KEY = 'starmiao:custom:v2';
@@ -241,7 +241,7 @@ const SHARED_PROFILES_CODE = `
   }
 `
 
-// ==================== 1. Server Transport Kernel Script (星喵传输核 v3.2.2 — QuickJS Sandbox) ====================
+// ==================== 1. Server Transport Kernel Script (星喵传输核 v3.2.3 — QuickJS Sandbox) ====================
 const TRANSPORT_SCRIPT = `(function () {
 ${SHARED_PROFILES_CODE}
 
@@ -1335,7 +1335,7 @@ ${SHARED_PROFILES_CODE}
 })();
 `
 
-// ==================== 2. Page Core Script (星喵引擎核心 v3.2.2 — UI / Per-Chat Override / One-Shot Rescue / Sandbox Diagnostics) ====================
+// ==================== 2. Page Core Script (星喵引擎核心 v3.2.3 — UI / Per-Chat Override / One-Shot Rescue / Sandbox Diagnostics) ====================
 const CORE_SCRIPT = `(function () {
 ${SHARED_PROFILES_CODE}
 
@@ -1961,20 +1961,22 @@ ${SHARED_PROFILES_CODE}
     });
   }
 
-  // ==================== 响应式底部抽屉 / 桌面浮窗（自适应浅色奶油与星夜暗紫） ====================
+  // ==================== 快捷控制台面板（普通文档流原生融入宿主弹窗，杜绝自动全屏闪跳与双层套娃） ====================
   function openInlineQuickModal() {
     if (typeof document === 'undefined' || !document.body) return false;
     const MODAL_ID = 'starmiao-inline-quick-modal';
     const existing = document.getElementById(MODAL_ID);
-    if (existing) { existing.remove(); return true; }
+    // 若用户此前通过宿主「收起」或点外部遮罩隐藏窗口，旧 DOM 仍在 iframe 内：
+    // 先移除旧节点再立即重建最新状态，确保再次点击「✦ 星喵面板」始终稳定弹出而非闪一下消失
+    if (existing) existing.remove();
 
-    const isMobile = typeof window !== 'undefined' && window.innerWidth > 0 && window.innerWidth <= 640;
+    const isNarrow = typeof window !== 'undefined' && window.innerWidth > 0 && window.innerWidth <= 560;
     const isLight = detectHostThemeIsLight();
     const T = isLight ? {
-      backdrop: 'rgba(28,22,42,0.42)',
+      pageBg: '#f6f3fc',
       bg: '#fbf9ff',
       cardBorder: 'rgba(124,58,237,0.22)',
-      shadow: '0 -10px 42px rgba(45,25,85,0.18)',
+      shadow: '0 6px 24px rgba(45,25,85,0.10)',
       text: '#1f1635',
       muted: '#665b80',
       divider: 'rgba(124,58,237,0.14)',
@@ -1991,12 +1993,11 @@ ${SHARED_PROFILES_CODE}
       rescueBorder: '#be185d',
       secBg: '#ffffff',
       secText: '#3b2e5a',
-      handle: 'rgba(124,58,237,0.28)',
     } : {
-      backdrop: 'rgba(10,7,18,0.76)',
+      pageBg: '#130f1e',
       bg: '#1b152a',
-      cardBorder: 'rgba(196,181,253,0.3)',
-      shadow: '0 18px 48px rgba(0,0,0,0.58)',
+      cardBorder: 'rgba(196,181,253,0.26)',
+      shadow: '0 10px 30px rgba(0,0,0,0.38)',
       text: '#f5f0ff',
       muted: '#b6a8d6',
       divider: 'rgba(196,181,253,0.16)',
@@ -2013,19 +2014,21 @@ ${SHARED_PROFILES_CODE}
       rescueBorder: 'rgba(244,114,182,0.62)',
       secBg: 'rgba(255,255,255,0.06)',
       secText: '#f5f0ff',
-      handle: 'rgba(196,181,253,0.36)',
     };
 
+    try { document.body.style.margin = '0'; } catch (_) {}
+
+    // 关键：严禁使用 position:fixed/absolute 铺满视口，避免触发宿主 compat.js 的 Galgame 自动全屏检测（130ms 闪跳 + 退出双层窗口）
     const root = document.createElement('div');
     root.id = MODAL_ID;
-    root.style.cssText = isMobile
-      ? \`position:fixed;inset:0;z-index:2147483640;background:\${T.backdrop};backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:\${T.text};\`
-      : \`position:fixed;inset:0;z-index:2147483640;background:\${T.backdrop};backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:14px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:\${T.text};\`;
+    root.style.cssText = isNarrow
+      ? \`position:relative;box-sizing:border-box;width:100%;min-height:100%;margin:0;padding:0;background:\${T.bg};font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:\${T.text};\`
+      : \`position:relative;box-sizing:border-box;width:100%;min-height:100%;margin:0;padding:12px;background:\${T.pageBg};display:flex;align-items:flex-start;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:\${T.text};\`;
 
     const card = document.createElement('div');
-    card.style.cssText = isMobile
-      ? \`width:100%;max-height:85vh;overflow:auto;background:\${T.bg};border-top:1px solid \${T.cardBorder};border-radius:20px 20px 0 0;padding:10px 14px calc(16px + env(safe-area-inset-bottom, 0px));box-shadow:\${T.shadow};\`
-      : \`width:100%;max-width:460px;max-height:92vh;overflow:auto;background:\${T.bg};border:1px solid \${T.cardBorder};border-radius:16px;padding:14px;box-shadow:\${T.shadow};\`;
+    card.style.cssText = isNarrow
+      ? \`box-sizing:border-box;width:100%;background:\${T.bg};padding:12px 14px calc(16px + env(safe-area-inset-bottom, 0px));\`
+      : \`box-sizing:border-box;width:100%;max-width:520px;background:\${T.bg};border:1px solid \${T.cardBorder};border-radius:14px;padding:14px;box-shadow:\${T.shadow};\`;
 
     const profilesMeta = [
       ['stealth', '✦ 星幕潜影 🔥', '智能混动 · 日常流式/高敏自动工具'],
@@ -2040,7 +2043,6 @@ ${SHARED_PROFILES_CODE}
     ).join('');
 
     card.innerHTML = \`
-      \${isMobile ? \`<div style="width:40px;height:4px;border-radius:99px;background:\${T.handle};margin:0 auto 10px;"></div>\` : ''}
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid \${T.divider};">
         <div style="font-size:15px;font-weight:800;">✦ \${PLUGIN_NAME} <span style="font-size:11.5px;font-weight:600;opacity:0.75;">v\${PLUGIN_VERSION}</span></div>
         <button type="button" id="smCloseBtn" style="border:1px solid \${T.btnBorder};background:\${T.closeBg};color:\${T.text};border-radius:8px;padding:4px 11px;cursor:pointer;font-size:12px;font-weight:600;">关闭</button>
@@ -2107,7 +2109,10 @@ ${SHARED_PROFILES_CODE}
     }
 
     renderModalState();
-    const closeModal = () => { if (root.parentNode) root.parentNode.removeChild(root); };
+    const closeModal = () => {
+      if (root.parentNode) root.parentNode.removeChild(root);
+      try { document.body.style.margin = ''; } catch (_) {}
+    };
     root.addEventListener('click', e => { if (e.target === root) closeModal(); });
     card.querySelector('#smCloseBtn').addEventListener('click', closeModal);
 
@@ -2350,7 +2355,7 @@ const PANEL_HTML = `<!doctype html>
     <div id="logs" class="logs"><div class="log-item">等待核心脚本同步…</div></div>
   </div>
 
-  <div class="note">✦ 星喵 v3.2.2：智能混动 + 稳定前缀高缓存命中 + 并发中转自动冻结取回 + 同轮重摇自动升档 + 单轮紫渊急救回落 + 每对话独立档位 + 三语音素流式还原。</div>
+  <div class="note">✦ 星喵 v3.2.3：智能混动 + 稳定前缀高缓存命中 + 并发中转自动冻结取回 + 同轮重摇自动升档 + 单轮紫渊急救回落 + 每对话独立档位 + 三语音素流式还原。</div>
 
 <script>
 (function () {
@@ -2455,7 +2460,7 @@ const PANEL_HTML = `<!doctype html>
 </body>
 </html>`
 
-// ==================== 4. Settings Page HTML (v3.2.2 分层极简/进阶 + 发送前诊断器) ====================
+// ==================== 4. Settings Page HTML (v3.2.3 分层极简/进阶 + 发送前诊断器) ====================
 const SETTINGS_HTML = `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -2513,7 +2518,7 @@ const SETTINGS_HTML = `<!doctype html>
       <h3>总控开关与智能急救策略</h3>
       <div class="grid">
         <div>
-          <label class="check"><input id="sEnabled" type="checkbox" /> 启用「星喵·叙事解限 v3.2.2」</label>
+          <label class="check"><input id="sEnabled" type="checkbox" /> 启用「星喵·叙事解限 v3.2.3」</label>
           <label class="check"><input id="sTransport" type="checkbox" /> 启用服务端传输核（全端/手机端一致 · 零世界书污染）</label>
           <label class="check"><input id="sRescueOneShot" type="checkbox" /> 遇拦急救采用「单轮临时紫渊」（通过后自动回落原档）</label>
           <label class="check"><input id="sRescueAutoRegen" type="checkbox" /> 点击「🐾 遇拦急救」后自动触发重新生成（/regenerate）</label>
@@ -2698,12 +2703,12 @@ const SETTINGS_HTML = `<!doctype html>
         <button id="btnReset" class="btn danger" type="button">恢复默认</button>
       </div>
       <textarea id="ioText" placeholder="点击「导出配置 JSON」查看或粘贴配置后导入"></textarea>
-      <p class="hint">星喵·叙事解限 v3.2.2：零联网权限、零远程代码；支持 CicaTavern 3.2+ 服务端 transport 钩子、并发中转自动冻结取回、Gemini 稳定前缀高缓存优化、同轮重摇自动升档、单轮紫渊急救自动重摇与每对话独立档位锁定。</p>
+      <p class="hint">星喵·叙事解限 v3.2.3：零联网权限、零远程代码；支持 CicaTavern 3.2+ 服务端 transport 钩子、并发中转自动冻结取回、Gemini 稳定前缀高缓存优化、同轮重摇自动升档、单轮紫渊急救自动重摇、每对话独立档位锁定与原生无闪屏快捷面板。</p>
     </div>
   </section>
 
   <div class="bar">
-    <span id="saveState" class="pill">星喵 v3.2.2 已就绪</span>
+    <span id="saveState" class="pill">星喵 v3.2.3 已就绪</span>
     <button id="btnSaveAll" class="btn primary" type="button">保存设置并生效</button>
   </div>
 
@@ -2878,10 +2883,10 @@ const plugin = {
   requires: { app: '3.2.0' },
   release: {
     id: 'geminiunlock',
-    version: '3.2.2',
-    changes: 'v3.2.2 并发中转兼容与 7 项边界精修：1) 自动识别并发中转/卡站排队回执，下一次「重新生成」取回结果时自动冻结请求体（不换盐、不改 callId、不升档、不提前回落单轮急救），100% 字节命中并发缓存；2) 取消勾选「S4 全量成年化语境脱敏」时同步移除顶层英文头中的 24+ 声明；3) 解耦「自动二次净化」与单轮急救自动回落/软拒答侦测；4) 按对话彻底隔离重摇与 3 轮工具粘性计数（同轮重发不再误扣粘性）；5) 修复锁定对话档位时右侧面板切换通道瞬闪、接入「紧凑快推」节奏选项、补充开场白无用户消息降权防护与 SPA 切对话同步。默认配置下发给模型的请求体与 v3.2.1 字节级一致，过率与缓存零退化。',
+    version: '3.2.3',
+    changes: 'v3.2.3 快捷面板无闪屏原生融入与体验修复：1) 移除快捷面板内多余的 position:fixed 全屏遮罩，改为普通文档流直接融入 CicaTavern 原生脚本弹窗，彻底消除点击「✦ 星喵面板」时 130ms 闪跳自动全屏、关闭全屏后又露出一层弹窗的双层套娃以及手机端灰条留白；2) 修复经由宿主「收起」关闭后再次点击「✦ 星喵面板」时偶发闪一下消失的问题（改为刷新重建，每次点击均稳定弹出最新状态）。传输核请求体与 v3.2.1/v3.2.2 保持 100% 字节一致，过率与缓存零影响。',
   },
-  about: '专为 CicaTavern 3.2+（服务端 transport 钩子 + 原生 Gemini Tool Calling）打造的原创星喵叙事引擎 v3.2.2。默认「星幕潜影（智能混动）」兼顾日常极速流式、高敏自动切工具与稳定前缀高缓存复用，原生兼容并发中转/卡站取回，支持同轮重摇自动升档、单轮紫渊急救自动重摇与回落、每对话独立档位锁定、三语音素原生流式还原、长对话滑动窗口防超时、可选 S4 成年脱敏、手机底部抽屉与明暗主题自适应。全端一致，零联网权限。',
+  about: '专为 CicaTavern 3.2+（服务端 transport 钩子 + 原生 Gemini Tool Calling）打造的原创星喵叙事引擎 v3.2.3。默认「星幕潜影（智能混动）」兼顾日常极速流式、高敏自动切工具与稳定前缀高缓存复用，原生兼容并发中转/卡站取回，支持同轮重摇自动升档、单轮紫渊急救自动重摇与回落、每对话独立档位锁定、三语音素原生流式还原、长对话滑动窗口防超时、可选 S4 成年脱敏、全端无闪屏快捷面板与明暗主题自适应。全端一致，零联网权限。',
   scripts: [
     {
       type: 'script',
@@ -2889,7 +2894,7 @@ const plugin = {
       name: '星喵引擎核心',
       id: 'starmiao-unlock-core-v2',
       content: CORE_SCRIPT,
-      info: '星喵 v3.2.2 控制台核心：快捷栏按钮、PC/手机自适应底部抽屉、每对话独立档位、单轮急救自动重摇与回落（兼容并发排队回执）、切对话自动同步、本地发送前诊断与回复净化。',
+      info: '星喵 v3.2.3 控制台核心：快捷栏按钮、原生融入无闪屏快捷面板、每对话独立档位、单轮急救自动重摇与回落（兼容并发排队回执）、切对话自动同步、本地发送前诊断与回复净化。',
       button: {
         enabled: true,
         buttons: [
@@ -2906,7 +2911,7 @@ const plugin = {
       name: '星喵传输核',
       id: 'starmiao-transport-kernel-v3',
       content: TRANSPORT_SCRIPT,
-      info: '星喵 v3.2.2 服务端传输核（CicaTavern.transport.register）：智能混动交付、稳定前缀高缓存复用（8 轮步进对齐 + 幂等 3 轮工具粘性）、并发中转取回自动冻结、同轮重摇自动升档、Hydrogen/Neon 极烈度双工具护航、每对话独立档位读取、长对话滑动窗口、三语音素原生流式还原、跨模型路由、拒答污染屏蔽与断流超时自动补救。',
+      info: '星喵 v3.2.3 服务端传输核（CicaTavern.transport.register）：智能混动交付、稳定前缀高缓存复用（8 轮步进对齐 + 幂等 3 轮工具粘性）、并发中转取回自动冻结、同轮重摇自动升档、Hydrogen/Neon 极烈度双工具护航、每对话独立档位读取、长对话滑动窗口、三语音素原生流式还原、跨模型路由、拒答污染屏蔽与断流超时自动补救。',
       button: { enabled: false, buttons: [] },
       data: {},
     },
@@ -2925,7 +2930,7 @@ const plugin = {
 
 fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true })
 fs.writeFileSync(OUT_PATH, JSON.stringify(plugin, null, 2), 'utf8')
-console.log('Wrote StarMiao v3.2.2 plugin JSON:', OUT_PATH)
+console.log('Wrote StarMiao v3.2.3 plugin JSON:', OUT_PATH)
 console.log('Total bytes:', Buffer.byteLength(JSON.stringify(plugin), 'utf8'))
 console.log('Core script chars:', CORE_SCRIPT.length)
 console.log('Transport script chars:', TRANSPORT_SCRIPT.length)

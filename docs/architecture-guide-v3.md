@@ -287,15 +287,19 @@ v2.2.1 受限于旧版 CicaTavern 零传输权限沙盒，只能通过 4 层应�
   5. 修复右侧面板在本对话锁档时切换交付通道的瞬闪、`pacing: 'brisk'` 接入指令、无用户消息开场白续写不做 System 降权、补充 `CHAT_CHANGED` 切对话状态同步。
 - **等价性验证**：真实 QuickJS 沙盒全 5 档交叉比对证实，默认配置下 v3.2.2 发往模型的请求体与 v3.2.1 **100% 字节一致（零过率与缓存退化）**。
 
+### 经验 11：避免 `position: fixed; inset: 0` 触发宿主 Galgame 自动全屏与双层弹窗（v3.2.3 修复）
+- **踩坑现场**：CicaTavern 的 `web/compat.js` 会扫描脚本 iframe 内是否出现铺满视口的 `position: fixed/absolute` 层（用于 Galgame 全屏覆盖模式），并带有 130ms 防抖。v3.2.2 及之前 `openInlineQuickModal()` 给最外层写了 `position: fixed; inset: 0`，导致点开「✦ 星喵面板」先以原生弹窗打开 130ms、随即闪跳全屏；全屏下按手机返回键或点「缩小」时又退回原生弹窗，造成「关了一层下面还有一层」的双层错觉，且宿主「收起」后再点按钮会因旧 DOM 仍在而触发 toggle 删除导致闪现消失。
+- **v3.2.3 根治**：快捷面板外层改用普通文档流（`position: relative; width: 100%; min-height: 100%`）直接融入宿主原生 `.script-window-body`，移动端去掉多余灰遮罩与双层圆角边框；再次点击「✦ 星喵面板」时始终先销毁旧节点再重建最新状态。传输核输出与 v3.2.1/v3.2.2 **100% 字节一致**。
+
 ---
 
 ## 8. 发布、权限说明与运维回滚清单
 
 ### 8.1 正式包校验指纹
 - **文件路径**：`dist/starmiao-unlock-workshop-plugin.json`
-- **版本 / 最低宿主**：`v3.2.2` / `requires.app: '3.2.0'`
-- **文件大小**：`163,096` 字节（`CORE_SCRIPT` `51,411` 字符 + `TRANSPORT_SCRIPT` `52,694` 字符 + `panel` `13,357` 字符 + `settings` `21,790` 字符）
-- **SHA-256**：`DFE04D7A66F7458935CC9FAAE883E7B9C921E70D4ECEF490325C62D501405FAC`
+- **版本 / 最低宿主**：`v3.2.3` / `requires.app: '3.2.0'`
+- **文件大小**：`163,105` 字节（`CORE_SCRIPT` `51,343` 字符 + `TRANSPORT_SCRIPT` `52,694` 字符 + `panel` `13,357` 字符 + `settings` `21,800` 字符）
+- **SHA-256**：`677F8A47A934677CE13E4F000FA639D36082D3E88C6778F9C8AFCEDBDE0BA5E8`
 - **声明权限**：`messages`, `book`, `inject`, `buttons`, `send`, `transport`, `panel`, `settings`（**无联网权限、`hosts: []`、`remote: false`**）
 
 ### 8.2 工坊发布权限说明参考文案（`transport` / `send`）
